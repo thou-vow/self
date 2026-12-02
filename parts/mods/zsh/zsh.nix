@@ -24,19 +24,29 @@
         ];
       };
 
-      programs.zsh = {
-        inherit (cfg) enable package;
-        autosuggestion = {
-          enable = true;
-          strategy = ["match_prev_cmd" "completion"];
+      programs = {
+        eza = {
+          enable = true;  
+          extraOptions = ["--group-directories-first" "--header"];
         };
-        enableCompletion = true;
-        initContent =
-          # zsh
-          ''
-            source "$ZDOTDIR"/conf.d/*.zsh(N)
-          '';
-        syntaxHighlighting.enable = true;
+        
+        zsh = {
+          inherit (cfg) enable package;
+          autosuggestion = {
+            enable = true;
+            strategy = ["match_prev_cmd" "completion"];
+          };
+          enableCompletion = true;
+          initContent =
+            # zsh
+            ''
+              source "$ZDOTDIR"/conf.d/*.zsh(N)
+            '';
+          syntaxHighlighting.enable = true;
+          zsh-abbr = {
+            enable = true;
+          };
+        };
       };
     };
   };

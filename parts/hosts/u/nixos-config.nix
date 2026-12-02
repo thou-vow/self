@@ -50,12 +50,16 @@
     console.useXkbConfig = true;
 
     environment = {
-      etc =
-        lib.mapAttrs' (k: v: {
-          name = "inputs/${k}";
-          value.source = v;
-        })
-        inputs;
+      etc = lib.mkMerge [
+        (lib.mapAttrs' (k: v: {
+            name = "inputs/${k}";
+            value.source = v;
+          })
+          inputs)
+        {
+          self.source = self;
+        }
+      ];
 
       pathsToLink = ["/share/xdg-desktop-portal"];
 
@@ -82,6 +86,7 @@
           dnsutils
           fastfetch
           fd
+          ffmpeg
           fio
           git
           gomi
@@ -216,7 +221,6 @@
       pulseaudio.enable = false;
       upower.enable = true;
       xserver.xkb.layout = "br";
-      zerotierone.enable = true;
     };
 
     system.stateVersion = "26.11";

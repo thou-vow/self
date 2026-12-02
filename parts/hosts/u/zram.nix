@@ -87,7 +87,7 @@
             echo "algo=zstd priority=1" > /sys/block/zram0/recomp_algorithm
             echo "priority=1 level=3" > /sys/block/zram0/algorithm_params
 
-            echo /dev/disk/by-id/wwn-${driveId}-part9 > /sys/block/zram0/backing_dev
+            echo /dev/disk/by-id/wwn-${driveId}-part4 > /sys/block/zram0/backing_dev
             echo yes > /sys/block/zram0/compressed_writeback
 
             read -r _ total_mem_kb _ < /proc/meminfo

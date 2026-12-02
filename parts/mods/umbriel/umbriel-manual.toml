@@ -3,7 +3,7 @@ show_cheatsheet = false
 
 
 [output."DP-1"]
-min_workspaces = 3
+min_workspaces = 5
 cyclic_workspaces = true
 
 
@@ -77,10 +77,6 @@ click_method = "clickfinger"
 
 [input.cursor]
 follows_focus = true
-
-
-[input.focus]
-follows_mouse = false
 
 
 [appearance]

@@ -98,17 +98,16 @@
       packages =
         [
           self'.packages.faugus-launcher
-          (pkgs.callPackage "${inputs.brave-browser-nix}/brave" {}).brave
         ]
         ++ (with pkgs; [
           azahar
           bc
+          brave
           cemu
           dolphin-emu
           geminicommit
           gpu-screen-recorder-gtk
           imagemagick
-          kdePackages.kdenlive
           krita
           liberation_ttf
           libreoffice
@@ -121,30 +120,29 @@
           noto-fonts-cjk-sans
           noto-fonts-cjk-serif
           noto-fonts-color-emoji
-          opencode
           pcsx2
           poppins
           python314Packages.huggingface-hub
           qbittorrent
           rclone
           ripgrep
+          rust-script
           termdown
           uv
           vlc
           xdg-utils
           yj
+          yt-dlp
           zathura
 
           corefonts
-          discord
-          vscode-fhs
         ])
         ++ (with inputs'.nix-packages.packages; [
-          discord-rpc-lsp
           mocktail
         ]);
 
       sessionPath = [
+        "$HOME/.cargo/bin"
         "$HOME/.local/bin"
       ];
 

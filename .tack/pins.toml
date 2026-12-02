@@ -32,10 +32,6 @@ url = "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst"
 
 # Non-flakes
 
-[inputs.brave-browser-nix]
-url = "codeberg:buckley310/brave-browser-nix"
-type = "fetch"
-
 [inputs.home-manager]
 url = "github:nix-community/home-manager"
 type = "fetch"

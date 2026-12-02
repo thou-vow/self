@@ -1,4 +1,8 @@
-{inputs, ...}: {
+{
+  inputs,
+  lib,
+  ...
+}: {
   flake.nixosModules.u = {
     config,
     driveId,
@@ -24,6 +28,7 @@
 
         systemd = {
           extraBin = {
+            btrfs = "${pkgs.btrfs-progs}/bin/btrfs";
             date = "${pkgs.coreutils}/bin/date";
             mkdir = "${pkgs.coreutils}/bin/mkdir";
             mv = "${pkgs.coreutils}/bin/mv";
@@ -39,22 +44,20 @@
             requires = ["initrd-root-device.target"];
 
             script = ''
-              mkdir "/xfs"
-              mount -o noatime ${config.fileSystems."/".device} "/xfs"
+              mkdir /btrfs
+              mount -o commit=60,compress=zstd:3,noatime ${config.fileSystems."/".device} /btrfs
 
-              if [[ -e "/xfs/@/.skip-archive" ]]; then
-                rm "/xfs/@/.skip-archive"
-              else
-                if [[ -e "/xfs/@" ]]; then
-                  mkdir -p "/xfs/.archive"
-                  timestamp=$(date '+%Y-%m-%d_%H-%M-%S' --date="@$(stat -c %Y "/xfs/@")")
-                  mv "/xfs/@" "/xfs/.archive/@$timestamp"
+              if [[ ! -e "/btrfs/@/.skip-archive" ]]; then
+                if [[ -e "/btrfs/@" ]]; then
+                  mkdir -p /btrfs/archive
+                  timestamp=$(date '+%d %b %Y %H:%M:%S' --date="@$(stat -c %Y "/btreefs/@")")
+                  mv "/btrfs/@" "/btrfs/archive/@ $timestamp"
                 fi
 
-                mkdir "/xfs/@"
+                btrfs subvolume create "/btrfs/@"
               fi
 
-              umount "/xfs"
+              umount /btrfs
             '';
 
             serviceConfig.Type = "oneshot";
@@ -72,7 +75,7 @@
           biosDevice = "nodev";
           efiInstallAsRemovable = true;
           efiSupport = true;
-          maxGenerations = 15;
+          maxGenerations = 5;
         };
         timeout = 15;
       };
@@ -80,35 +83,36 @@
 
     fileSystems = {
       ${config.boot.loader.efi.efiSysMountPoint} = {
-        device = "/dev/disk/by-id/wwn-${driveId}-part8";
+        device = "/dev/disk/by-id/wwn-${driveId}-part7";
         fsType = "vfat";
         options = ["fmask=0077" "dmask=0077"];
       };
       "/" = {
-        device = "/dev/disk/by-id/wwn-${driveId}-part10";
-        fsType = "xfs";
-        options = ["X-mount.subdir=@"];
+        device = "/dev/disk/by-id/wwn-${driveId}-part5";
+        fsType = "btrfs";
+        options = ["subvol=@" "commit=60" "compress=zstd:3" "noatime"];
       };
       "/cache" = {
-        device = "/dev/disk/by-id/wwn-${driveId}-part10";
-        fsType = "xfs";
-        options = ["X-mount.subdir=@cache"];
+        device = "/dev/disk/by-id/wwn-${driveId}-part5";
+        fsType = "btrfs";
+        options = ["subvol=@cache" "noatime"];
       };
       "/nix" = {
-        device = "/dev/disk/by-id/wwn-${driveId}-part10";
-        fsType = "xfs";
-        options = ["X-mount.subdir=@nix"];
+        device = "/dev/disk/by-id/wwn-${driveId}-part5";
+        fsType = "btrfs";
+        options = ["subvol=@nix" "noatime"];
       };
       "/persist" = {
-        device = "/dev/disk/by-id/wwn-${driveId}-part10";
-        fsType = "xfs";
+        device = "/dev/disk/by-id/wwn-${driveId}-part5";
+        fsType = "btrfs";
         neededForBoot = true;
-        options = ["X-mount.subdir=@persist"];
+        options = ["subvol=@persist" "noatime"];
       };
 
-      "/mnt/u" = {
-        device = "/dev/disk/by-id/wwn-${driveId}-part10";
-        fsType = "xfs";
+      "/btrfs" = {
+        device = "/dev/disk/by-id/wwn-${driveId}-part5";
+        fsType = "btrfs";
+        options = ["noatime"];
       };
     };
 
@@ -156,15 +160,21 @@
               directory = "/var/lib/iwd";
               how = "bindmount";
             }
-
+            {
+              directory = "/var/lib/machines";
+              how = "bindmount";
+            }
             {
               directory = "/var/lib/nixos";
               how = "bindmount";
               inInitrd = true;
             }
-
             {
-              directory = "/var/lib/nixos-containers";
+              directory = "/var/lib/portables";
+              how = "bindmount";
+            }
+            {
+              directory = "/var/lib/iwd";
               how = "bindmount";
             }
             {
@@ -181,11 +191,6 @@
               file = "/etc/machine-id";
               how = "bindmount";
               inInitrd = true;
-            }
-            {
-              file = "/var/lib/systemd/random-seed";
-              inInitrd = true;
-              configureParent = true;
             }
           ];
           users = {
@@ -233,7 +238,7 @@
               ];
               files = [
                 ".bash_history"
-                ".config/nushell/history.txt"
+                ".config/zsh/.zsh_history"
                 {
                   file = ".env";
                   mode = "0600";
@@ -245,6 +250,16 @@
       };
     };
 
-    systemd.services.systemd-machine-id-commit.unitConfig.ConditionFirstBoot = true;
+    services.beesd.filesystems.drive = {
+      spec = "/dev/disk/by-id/wwn-${driveId}-part5";
+      hashTableSizeMB = 128;
+      verbosity = "crit";
+      extraOptions = ["--loadavg-target" "2.0"];
+    };
+
+    systemd.services = {
+      "beesd@drive".wantedBy = lib.mkForce [];
+      systemd-machine-id-commit.unitConfig.ConditionFirstBoot = true;
+    };
   };
 }

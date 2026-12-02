@@ -4,7 +4,6 @@
   ...
 }: {
   flake.nixosModules.u = {
-    config,
     inputs',
     pkgs,
     system,
@@ -26,7 +25,7 @@
         "vm.dirty_bytes" = 268435456;
         "vm.dirty_writeback_centisecs" = 200;
         "vm.max_map_count" = 2147483642;
-        "vm.swappiness" = 200;
+        "vm.swappiness" = 50;
         "vm.vfs_cache_pressure" = 50;
         "vm.watermark_scale_factor" = 125;
       };
@@ -52,16 +51,6 @@
     environment.sessionVariables = {
       GSK_RENDERER = "gl";
       MESA_SHADER_CACHE_MAX_SIZE = "5G";
-    };
-
-    fileSystems = {
-      ${config.boot.loader.efi.efiSysMountPoint}.noCheck = true;
-      "/".options = ["allocsize=64m" "noatime" "logbsize=256k"];
-      "/cache".options = ["allocsize=64m" "noatime" "logbsize=256k"];
-      "/nix".options = ["allocsize=64m" "noatime" "logbsize=256k"];
-      "/persist".options = ["allocsize=64m" "noatime" "logbsize=256k"];
-
-      "/mnt/u".options = ["allocsize=64m" "noatime" "logbsize=256k"];
     };
 
     hardware.graphics = {
