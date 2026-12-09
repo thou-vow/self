@@ -84,7 +84,14 @@
 (hx.cfg.set-lsp-config! "angular-language-server"
   (kv (ls 'command "angular-language-server") (ls 'roots (ls "angular.json"))))
 (hx.cfg.set-lsp-config! "rust-analyzer"
-  (kv (ls 'config (kv (ls 'check (kv (ls 'command "clippy")))))))
+  (kv
+    (ls 'config
+      (kv
+        (ls 'cachePriming (kv (ls 'enable #f)))
+        (ls 'check (kv (ls 'command "clippy")))
+        (ls 'diagnostics (kv (ls 'experimental (kv (ls 'enable #t)))))
+        (ls 'lru (kv (ls 'capacity 64)))
+        (ls 'numThreads 2)))))
 (hx.cfg.set-lsp-config! "steel-language-server"
   (kv (ls 'command "steel-language-server")))
 (hx.cfg.set-lsp-config! "tinymist"

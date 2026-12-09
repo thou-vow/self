@@ -19,6 +19,7 @@
     imports =
       (with self.homeModules; [
         dev
+        secrets
         style
 
         atuin
@@ -29,7 +30,6 @@
         prismlauncher
         starship
         umbriel
-        yazi
         zoxide
         zsh
       ])
@@ -111,6 +111,7 @@
           krita
           liberation_ttf
           libreoffice
+          lilipod
           llama-cpp-vulkan
           mangohud
           melonds
@@ -131,6 +132,7 @@
           uv
           vlc
           xdg-utils
+          yazi
           yj
           yt-dlp
           zathura
@@ -147,11 +149,12 @@
       ];
 
       sessionVariables = {
-        BROWSER = "brave --disable-features=IPH_GMCSaveVideoFrame";
+        BROWSER = "brave --disable-features=IPH_GMCSaveVideoFrame --enable-low-end-device-mode";
         EDITOR = "hx";
         LAUNCHER = "noctalia msg panel-toggle launcher";
         TERMINAL = "kitty -1";
 
+        GEMINI_API_KEY = "$(cat ${config.age.secrets.GEMINI_API_KEY.path})";
         PERSIST_HOME = osConfig.environment.sessionVariables.PERSIST + config.home.homeDirectory;
       };
 
@@ -173,26 +176,43 @@
               "/etc/profiles/per-user/thou"
               "/nix/store"
             ];
-            bindRW = [];
-          in
-            lib.pipe bindRO [
-              (map (path: "${path}:${path}:ro"))
-              (ro: ro ++ map (path: "${path}:${path}:rw") bindRW)
-              toString
+            bindRW = [
+              "/persist"
             ];
-          container_user_customer_home = "$HOME/Desktop/Distrobox";
+          in
+            toString (lib.pipe bindRO [
+                (map (path: "${path}:${path}:ro"))
+                (ro: ro ++ map (path: "${path}:${path}:rw") bindRW)
+              ]
+              ++ [
+                "${config.home.homeDirectory}/Desktop/Distrobox:${config.home.homeDirectory}:rw"
+              ]);
+          container_manager = "lilipod";
           non_interactive = "1";
         };
       };
       git = {
         enable = true;
         settings.user = {
-          name = "thou-vow";
           email = "thou.vow.etoile@gmail.com";
+          name = "thou-vow";
         };
       };
       nix-index.package = (import inputs.nix-index-database {inherit pkgs;}).nix-index-with-small-db;
       nix-index-database.comma.enable = true;
+      ssh = {
+        enable = true;
+        settings = {
+          "a-github.com" = {
+            IdentityFile = "${config.home.homeDirectory}/.ssh/id_ed25519_a";
+            User = "git";
+          };
+          "v-github.com" = {
+            IdentityFile = "${config.home.homeDirectory}/.ssh/id_ed25519_v";
+            User = "git";
+          };
+        };
+      };
     };
 
     xdg.enable = true;

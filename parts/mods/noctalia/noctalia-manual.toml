@@ -55,15 +55,14 @@ delete = ["del", "ctrl+d"]
 [bar.main]
 position = "bottom"
 
-thickness = 16
+thickness = 12
 background_opacity = 0.85
 shadow = false
 radius = 18
 margin_ends = 188
-margin_edge = 1
 padding = 5
 widget_spacing = 9
-scale = 0.9
+scale = 0.8
 
 
 start = ["session", "group:g1"]

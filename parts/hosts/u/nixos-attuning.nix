@@ -25,9 +25,8 @@
         "vm.dirty_bytes" = 268435456;
         "vm.dirty_writeback_centisecs" = 200;
         "vm.max_map_count" = 2147483642;
-        "vm.swappiness" = 50;
+        "vm.swappiness" = 80;
         "vm.vfs_cache_pressure" = 50;
-        "vm.watermark_scale_factor" = 125;
       };
 
       kernelModules = ["ntsync"];

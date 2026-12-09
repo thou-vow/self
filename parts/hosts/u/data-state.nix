@@ -50,7 +50,7 @@
               if [[ ! -e "/btrfs/@/.skip-archive" ]]; then
                 if [[ -e "/btrfs/@" ]]; then
                   mkdir -p /btrfs/archive
-                  timestamp=$(date '+%d %b %Y %H:%M:%S' --date="@$(stat -c %Y "/btreefs/@")")
+                  timestamp=$(date '+%d %b %Y %H:%M:%S' --date="@$(stat -c %Y "/btrfs/@")")
                   mv "/btrfs/@" "/btrfs/archive/@ $timestamp"
                 fi
 
@@ -212,6 +212,7 @@
                 ".local/share/direnv"
                 ".local/share/flatpak"
                 ".local/share/helix"
+                ".local/share/lilipod"
                 ".local/share/mocktail"
                 ".local/share/nix"
                 ".local/share/opencode"
@@ -252,9 +253,16 @@
 
     services.beesd.filesystems.drive = {
       spec = "/dev/disk/by-id/wwn-${driveId}-part5";
-      hashTableSizeMB = 128;
+      extraOptions = [
+        "--loadavg-target"
+        "1.5"
+        "--thread-count"
+        "2"
+        "--throttle-factor"
+        "2.0"
+      ];
+      hashTableSizeMB = 2048;
       verbosity = "crit";
-      extraOptions = ["--loadavg-target" "2.0"];
     };
 
     systemd.services = {

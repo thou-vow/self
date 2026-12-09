@@ -67,6 +67,7 @@ rec {
           devShells.default = pkgs.mkShell {
             buildInputs =
               [
+                (import inputs.agenix {inherit pkgs;}).agenix
                 inputs'.nix-packages.packages.tack
               ]
               ++ (with pkgs; [

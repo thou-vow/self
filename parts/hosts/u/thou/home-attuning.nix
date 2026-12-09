@@ -16,7 +16,10 @@
         prismlauncher.package = pkgs.prismlauncher.override {
           glfw3-minecraft = inputs'.nix-packages.packages.glfw-attuned;
         };
-        umbriel.package = inputs'.nix-packages.packages.umbriel-attuned;
+        umbriel = {
+          package = inputs'.nix-packages.packages.umbriel-attuned;
+          portalPackage = inputs'.nix-packages.packages.xdg-desktop-portal-umbriel-attuned;
+        };
       };
     };
   };

@@ -79,6 +79,7 @@
           busybox
           cabextract
           cachix
+          cifs-utils
           cpuid
           curl
           ddrescue
@@ -102,13 +103,13 @@
           lsof
           mesa-demos
           ncdu
-          nix-output-monitor
           ntfs3g
           p7zip
           pciutils
           rclone
           ripgrep
           ripgrep-all
+          samba
           smartmontools
           strace
           sysstat

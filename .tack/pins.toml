@@ -32,6 +32,10 @@ url = "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst"
 
 # Non-flakes
 
+[inputs.agenix]
+url = "github:ryantm/agenix"
+type = "fetch"
+
 [inputs.home-manager]
 url = "github:nix-community/home-manager"
 type = "fetch"
@@ -52,6 +56,10 @@ type = "fetch"
 url = "github:nix-community/preservation"
 type = "fetch"
 patches = ["https://github.com/nix-community/preservation/pull/32"]
+
+[inputs.secrets]
+url = "git+ssh://git@github.com/thou-vow/secrets"
+type = "fetch"
 
 [inputs.treefmt-nix]
 url = "github:numtide/treefmt-nix"

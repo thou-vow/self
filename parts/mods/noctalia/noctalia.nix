@@ -1,4 +1,5 @@
 {
+  inputs,
   lib,
   self,
   ...
@@ -11,6 +12,10 @@
   }: let
     cfg = config.self.mods.noctalia;
   in {
+    imports = [
+      "${inputs.nix-packages.tackInputs.noctalia}/nix/home-module.nix"
+    ];
+
     options.self.mods.noctalia = {
       inherit (options.programs.noctalia) package;
       enable = self.lib.mkAutoEnableOption options.programs.noctalia.enable;

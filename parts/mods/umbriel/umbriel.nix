@@ -1,11 +1,11 @@
 {
+  inputs,
   lib,
   self,
   ...
 }: {
   flake.homeModules.umbriel = {
     config,
-    inputs',
     options,
     pkgs,
     ...
@@ -13,12 +13,24 @@
     cfg = config.self.mods.umbriel;
   in {
     imports = [
-      "${inputs'.nixpkgs.legacyPackages.umbriel.src}/nix/home-module.nix"
+      "${inputs.nix-packages.tackInputs.umbriel}/nix/home-module.nix"
     ];
 
     options.self.mods.umbriel = {
-      inherit (options.programs.umbriel) package;
       enable = self.lib.mkAutoEnableOption options.programs.umbriel.enable;
+      package =
+        options.programs.umbriel.package
+        // {
+          default = pkgs.callPackage "${inputs.nix-packages.tackInputs.umbriel}/nix/package.nix" {};
+        };
+      portalPackage =
+        options.programs.umbriel.package
+        // {
+          description = ''
+            The xdg-desktop-portal-umbriel package to install.
+          '';
+          default = pkgs.callPackage "${inputs.nix-packages.tackInputs.xdg-desktop-portal-umbriel}/nix/package.nix" {};
+        };
     };
 
     config = lib.mkIf cfg.enable {
@@ -71,11 +83,12 @@
 
         portal = {
           enable = true;
-          config.umbriel.default = ["umbriel" "gtk"];
-          extraPortals = with pkgs; [
-            xdg-desktop-portal-gtk
-            xdg-desktop-portal-umbriel
-          ];
+          configPackages = lib.mkIf (cfg.portalPackage != null) [cfg.portalPackage];
+          extraPortals =
+            [
+              pkgs.xdg-desktop-portal-gtk
+            ]
+            ++ lib.optional (cfg.portalPackage != null) cfg.portalPackage;
         };
       };
     };
