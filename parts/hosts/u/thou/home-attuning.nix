@@ -11,7 +11,16 @@
       };
       mods = {
         helix.package = inputs'.nix-packages.packages.steelix-attuned;
-        kitty.package = inputs'.nix-packages.packages.kitty-attuned;
+        kitty.package = pkgs.symlinkJoin {
+          name = "kitty-wrapped";
+          paths = [inputs'.nix-packages.packages.kitty-attuned];
+          nativeBuildInputs = [pkgs.makeWrapper];
+          postBuild = ''
+            wrapProgram $out/bin/kitty \
+              --add-flags "--single-instance"
+          '';
+        };
+        luciole.package = inputs'.nix-packages.packages.luciole-attuned;
         noctalia.package = inputs'.nix-packages.packages.noctalia-attuned;
         prismlauncher.package = pkgs.prismlauncher.override {
           glfw3-minecraft = inputs'.nix-packages.packages.glfw-attuned;

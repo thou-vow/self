@@ -153,7 +153,15 @@
       dhcpcd.enable = false;
       firewall = {
         allowedUDPPorts = [config.services.tailscale.port];
-        trustedInterfaces = [config.services.tailscale.interfaceName];
+        extraForwardRules = ''
+          iifname "incusbr0" accept
+          oifname "incusbr0" ct state established,related accept
+        '';
+        interfaces.incusbr0 = {
+          allowedTCPPorts = [53 67];
+          allowedUDPPorts = [53 67];
+        };
+        trustedInterfaces = ["incusbr0"];
       };
       hostName = "u";
       nftables.enable = true;
@@ -186,6 +194,7 @@
       sudo.extraConfig = ''
         Defaults pwfeedback
         Defaults insults
+        Defaults timestamp_timeout=60
       '';
     };
 
@@ -194,6 +203,7 @@
         enable = true;
         users = ["thou"];
       };
+      gvfs.enable = true;
       keyd = {
         enable = true;
         keyboards.default = {
@@ -227,9 +237,18 @@
     system.stateVersion = "26.11";
 
     systemd = {
-      network.networks."10-wired" = {
-        matchConfig.Type = "ether";
-        networkConfig.DHCP = "yes";
+      network.networks = {
+        "10-wired" = {
+          matchConfig = {
+            Type = "ether";
+            Kind = "!*";
+          };
+          networkConfig.DHCP = "yes";
+        };
+        "10-incusbr0" = {
+          matchConfig.Name = "incusbr0";
+          linkConfig.Unmanaged = true;
+        };
       };
       services = {
         crossmacro.wantedBy = lib.mkForce [];
@@ -253,7 +272,7 @@
       thou = {
         uid = 1000;
         description = "thou";
-        extraGroups = ["networkmanager" "wheel"];
+        extraGroups = ["incus-admin" "networkmanager" "wheel"];
         isNormalUser = true;
         linger = true;
         password = "123";
@@ -273,6 +292,93 @@
       };
     };
 
-    virtualisation.waydroid.package = pkgs.waydroid-nftables;
+    virtualisation = {
+      incus = {
+        enable = true;
+        preseed = {
+          networks = [
+            {
+              name = "incusbr0";
+              type = "bridge";
+              config."raw.dnsmasq" = "server=1.1.1.1";
+            }
+          ];
+          storage_pools = [
+            {
+              name = "default";
+              driver = "dir";
+            }
+          ];
+          profiles = [
+            {
+              # Post-rebuild initial imperative setup:
+              # 1. Launch container:
+              #    incus launch images:ubuntu/26.04 ubuntu
+              #
+              # 2. Mirror host user, group, sudo, and password hash:
+              #    hash=$(sudo awk -F: '$1 == "thou" {print $2}' /etc/shadow)
+              #    incus exec ubuntu -- usermod -l thou -d /home/thou -m ubuntu
+              #    incus exec ubuntu -- groupmod -n thou ubuntu
+              #    incus exec ubuntu -- usermod -aG sudo -p "$hash" thou
+              #
+              # 3. Persist display vars for login shells (`su -l thou`):
+              #    incus exec ubuntu -- sh -c 'echo "WAYLAND_DISPLAY=/mnt/wayland-0" >> /etc/environment'
+              #    incus exec ubuntu -- sh -c 'echo "DISPLAY=:0" >> /etc/environment'              #
+              #
+              # 4. Keep /tmp across reboots (this also prevents /tmp/.X11-unix from hiding):
+              #    incus exec ubuntu -- systemctl mask tmp.mount
+              name = "default";
+              config = {
+                "environment.WAYLAND_DISPLAY" = "/mnt/wayland-0";
+                "environment.DISPLAY" = ":0";
+              };
+              devices = {
+                eth0 = {
+                  type = "nic";
+                  network = "incusbr0";
+                };
+                gpu = {
+                  type = "gpu";
+                  uid = "1000";
+                  gid = "1000";
+                };
+                persist = {
+                  type = "disk";
+                  source = "/persist";
+                  path = "/persist";
+                  shift = "true";
+                };
+                root = {
+                  type = "disk";
+                  path = "/";
+                  pool = "default";
+                };
+                wayland = {
+                  type = "proxy";
+                  connect = "unix:/run/user/1000/wayland-0";
+                  listen = "unix:/mnt/wayland-0";
+                  bind = "container";
+                  uid = "1000";
+                  gid = "1000";
+                  "security.uid" = "1000";
+                  "security.gid" = "1000";
+                };
+                x11 = {
+                  type = "proxy";
+                  connect = "unix:/tmp/.X11-unix/X0";
+                  listen = "unix:/tmp/.X11-unix/X0";
+                  bind = "container";
+                  uid = "1000";
+                  gid = "1000";
+                  "security.uid" = "1000";
+                  "security.gid" = "1000";
+                };
+              };
+            }
+          ];
+        };
+      };
+      waydroid.package = pkgs.waydroid-nftables;
+    };
   };
 }

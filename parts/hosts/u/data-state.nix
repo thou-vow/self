@@ -143,49 +143,30 @@
         };
 
         "/persist" = {
-          directories = [
-            {
-              directory = config.self.base.flakePath;
-              user = "thou";
-            }
-            {
-              directory = "/srv";
+          directories =
+            map (dir: {
+              directory = dir;
               how = "bindmount";
-            }
-            {
-              directory = "/var/lib/flatpak";
-              how = "bindmount";
-            }
-            {
-              directory = "/var/lib/iwd";
-              how = "bindmount";
-            }
-            {
-              directory = "/var/lib/machines";
-              how = "bindmount";
-            }
-            {
-              directory = "/var/lib/nixos";
-              how = "bindmount";
-              inInitrd = true;
-            }
-            {
-              directory = "/var/lib/portables";
-              how = "bindmount";
-            }
-            {
-              directory = "/var/lib/iwd";
-              how = "bindmount";
-            }
-            {
-              directory = "/var/lib/waydroid";
-              how = "bindmount";
-            }
-            {
-              directory = "/var/log";
-              how = "bindmount";
-            }
-          ];
+            }) [
+              "/srv"
+              "/var/lib/incus"
+              "/var/lib/iwd"
+              "/var/lib/machines"
+              "/var/lib/portables"
+              "/var/lib/waydroid"
+              "/var/log"
+            ]
+            ++ [
+              {
+                directory = config.self.base.flakePath;
+                user = "thou";
+              }
+              {
+                directory = "/var/lib/nixos";
+                how = "bindmount";
+                inInitrd = true;
+              }
+            ];
           files = [
             {
               file = "/etc/machine-id";
@@ -203,19 +184,15 @@
                 ".cargo"
                 ".config/BraveSoftware"
                 ".config/Cemu"
-                ".config/Code"
                 ".config/discord"
                 ".config/PCSX2"
                 ".local/bin"
                 ".local/share/atuin"
                 ".local/share/containers"
                 ".local/share/direnv"
-                ".local/share/flatpak"
                 ".local/share/helix"
-                ".local/share/lilipod"
                 ".local/share/mocktail"
                 ".local/share/nix"
-                ".local/share/opencode"
                 ".local/share/PrismLauncher"
                 ".local/share/qBittorrent"
                 ".local/share/Trash"
@@ -223,7 +200,6 @@
                 ".local/share/waydroid"
                 ".local/share/zoxide"
                 ".local/state/nix"
-                ".local/state/opencode"
                 ".ssh"
                 ".var"
                 "Desktop"

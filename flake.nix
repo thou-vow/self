@@ -33,19 +33,15 @@ rec {
         "${inputs.home-manager}/flake-module.nix"
       ];
 
-      options = {
-        flake.lib = lib.mkOption {
-          type = lib.types.submodule {
-            freeformType = lib.types.lazyAttrsOf lib.types.raw;
-            options = {
-              types = lib.mkOption {
-                type = lib.types.attrsOf lib.types.raw;
-                default = {};
-              };
-            };
+      options.flake.lib = lib.mkOption {
+        type = lib.types.submodule {
+          freeformType = lib.types.lazyAttrsOf lib.types.raw;
+          options.types = lib.mkOption {
+            type = lib.types.attrsOf lib.types.raw;
+            default = {};
           };
-          default = {};
         };
+        default = {};
       };
 
       config = {

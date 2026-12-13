@@ -25,8 +25,9 @@
         "vm.dirty_bytes" = 268435456;
         "vm.dirty_writeback_centisecs" = 200;
         "vm.max_map_count" = 2147483642;
-        "vm.swappiness" = 80;
+        "vm.swappiness" = 150;
         "vm.vfs_cache_pressure" = 50;
+        "vm.watermark_scale_factor" = 100;
       };
 
       kernelModules = ["ntsync"];
@@ -83,6 +84,7 @@
     '';
 
     services = {
+      fstrim.enable = true;
       journald.settings.Journal.SystemMaxUse = "50M";
       udev.extraRules = ''
         ACTION=="add", SUBSYSTEM=="scsi_host", KERNEL=="host*", \

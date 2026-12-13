@@ -28,10 +28,10 @@ cyclic_workspaces = true
 
 "Mod+Q" = { action = "window-close", repeat = false }
 "Mod+Shift+Q" = { action = "window-kill", repeat = false }
-"Mod+W" = { action = "spawn dash -c \"exec $BROWSER\"", repeat = false }
+"Mod+W" = { action = "spawn $BROWSER", repeat = false }
+"Mod+E" = { action = "spawn $EXPLORER", repeat = false }
 "Mod+R" = "window-cycle-primary-extent"
-"Mod+Shift+R" = "window-cycle-secondary-extent"
-"Mod+T" = { action = "spawn dash -c \"exec $TERMINAL\"", repeat = false }
+"Mod+T" = { action = "spawn $TERMINAL", repeat = false }
 "Mod+P" = "workspace-previous"
 "Mod+Shift+P" = "column-move-to-workspace-previous"
 "Mod+F" = "window-toggle-floating"
@@ -52,7 +52,7 @@ cyclic_workspaces = true
 "Mod+N" = "workspace-next"
 "Mod+Shift+N" = "column-move-to-workspace-next"
 "Mod+Shift+Slash" = "cheatsheet-toggle"
-"Mod+Return" = { action = "spawn dash -c \"exec $LAUNCHER\"", repeat = false }
+"Mod+Return" = { action = "spawn $LAUNCHER", repeat = false }
 
 
 [input]

@@ -20,9 +20,7 @@
       enable = self.lib.mkAutoEnableOption options.programs.umbriel.enable;
       package =
         options.programs.umbriel.package
-        // {
-          default = pkgs.callPackage "${inputs.nix-packages.tackInputs.umbriel}/nix/package.nix" {};
-        };
+        // {default = pkgs.callPackage "${inputs.nix-packages.tackInputs.umbriel}/nix/package.nix" {};};
       portalPackage =
         options.programs.umbriel.package
         // {
@@ -35,7 +33,6 @@
 
     config = lib.mkIf cfg.enable {
       home.packages = with pkgs; [
-        dash
         brightnessctl
         playerctl
         wireplumber
@@ -46,7 +43,7 @@
         inherit (cfg) enable package;
         settings = {
           include.files =
-            (lib.optionals (config.self.style.enable or false) ["umbriel-theme.toml"])
+            lib.optionals (config.self.style.enable or false) ["umbriel-theme.toml"]
             ++ ["umbriel-manual.toml"];
 
           keybinds =

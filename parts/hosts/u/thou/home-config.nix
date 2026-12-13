@@ -25,6 +25,7 @@
         atuin
         helix
         kitty
+        luciole
         noctalia
         podman
         prismlauncher
@@ -102,7 +103,6 @@
         ++ (with pkgs; [
           azahar
           bc
-          brave
           cemu
           dolphin-emu
           geminicommit
@@ -111,7 +111,6 @@
           krita
           liberation_ttf
           libreoffice
-          lilipod
           llama-cpp-vulkan
           mangohud
           melonds
@@ -131,8 +130,6 @@
           termdown
           uv
           vlc
-          xdg-utils
-          yazi
           yj
           yt-dlp
           zathura
@@ -149,10 +146,12 @@
       ];
 
       sessionVariables = {
-        BROWSER = "brave --disable-features=IPH_GMCSaveVideoFrame --enable-low-end-device-mode";
+        BROWSER = "brave";
         EDITOR = "hx";
+        EXPLORER = "luciole";
         LAUNCHER = "noctalia msg panel-toggle launcher";
-        TERMINAL = "kitty -1";
+        TERMINAL = "kitty";
+        VISUAL = "hx";
 
         GEMINI_API_KEY = "$(cat ${config.age.secrets.GEMINI_API_KEY.path})";
         PERSIST_HOME = osConfig.environment.sessionVariables.PERSIST + config.home.homeDirectory;
@@ -163,33 +162,17 @@
 
     programs = {
       bash.enable = true;
+      brave = {
+        enable = true;
+        commandLineArgs = [
+          "--disable-features=IPH_GMCSaveVideoFrame"
+          "--enable-low-end-device-mode"
+        ];
+      };
       direnv = {
         enable = true;
         nix-direnv.enable = true;
         silent = true;
-      };
-      distrobox = {
-        enable = true;
-        settings = {
-          container_additional_volumes = let
-            bindRO = [
-              "/etc/profiles/per-user/thou"
-              "/nix/store"
-            ];
-            bindRW = [
-              "/persist"
-            ];
-          in
-            toString (lib.pipe bindRO [
-                (map (path: "${path}:${path}:ro"))
-                (ro: ro ++ map (path: "${path}:${path}:rw") bindRW)
-              ]
-              ++ [
-                "${config.home.homeDirectory}/Desktop/Distrobox:${config.home.homeDirectory}:rw"
-              ]);
-          container_manager = "lilipod";
-          non_interactive = "1";
-        };
       };
       git = {
         enable = true;
@@ -213,8 +196,22 @@
           };
         };
       };
+      yazi.enable = true;
     };
 
-    xdg.enable = true;
+    systemd.user.startServices = "sd-switch";
+
+    xdg = {
+      enable = true;
+      mimeApps = {
+        enable = true;
+        defaultApplicationPackages = [
+          config.programs.helix.package
+          config.programs.brave.finalPackage
+          config.programs.luciole.package
+        ];
+      };
+      terminal-exec.settings.default = ["kitty.desktop"];
+    };
   };
 }
