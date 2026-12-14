@@ -59,12 +59,12 @@
     "type": "github",
     "owner": "nix-community",
     "repo": "home-manager",
-    "rev": "0b24159c6be524bdfa9f757e679c3d3f35cae85e",
-    "narHash": "sha256-BAeblF1vhRSieACIPO/f7nRQf3Sg+SjUnzUfTohkbkg=",
-    "lastModified": 1797038586,
+    "rev": "e07373d2912055ee814b53067971ab098ac153d6",
+    "narHash": "sha256-Pxvay1c8AFqkWxksNkV3MF1vt8HlNSbP+hqBeVnub4U=",
+    "lastModified": 1797138132,
     "archive": {
-      "hash": "sha256-r8qBxtio6zLP8D4UNkJaDReUVC+rXHyqWaRy88lJk7E=",
-      "outHash": "sha256-PgOSSM2T4m1EskeOKTBIghpAMyYUBb3ImMBTLkBST6E="
+      "hash": "sha256-bAH5Ncv/WPSeEcD81ym20AEc10pFJel5ifubpLohwIw=",
+      "outHash": "sha256-bqPRMLHSS9Za2+nieMq66jQ9/jFvhSCYGzmVonYS5bg="
     },
     "public": true
   },
@@ -88,21 +88,21 @@
     "type": "github",
     "owner": "thou-vow",
     "repo": "linux-cachyos-lto-v3-nix",
-    "rev": "baf1165ba2bbc470ee58f29bcf64c441250599da",
-    "narHash": "sha256-kinzZnhyHofnbXeeubfF+CAE9+E+8e3IGCGLKWCNIqM=",
-    "lastModified": 1797066390,
+    "rev": "d8248f4d83edf6c66258e970ad597ca35f7be0e1",
+    "narHash": "sha256-IcOiqjiHM2+j33SNxXFGH1jn+sWzNegjAV6pyd9iTh8=",
+    "lastModified": 1797194932,
     "public": true
   },
   "nix-index-database": {
     "type": "github",
     "owner": "nix-community",
     "repo": "nix-index-database",
-    "rev": "8b44a868d76dad6f757029e918541b3803a3539d",
-    "narHash": "sha256-HD+gzu9E9NDrh3T5CaZiCwP5JRKhu3PpNLgGcw9EtDk=",
-    "lastModified": 1796554698,
+    "rev": "994c41041a6b4f1e58d01fe07f69a881553678e7",
+    "narHash": "sha256-hhm/mu8BU4J3NYffSz8I7B/NChaKE8M5kbU0f/xFMGY=",
+    "lastModified": 1797180189,
     "archive": {
-      "hash": "sha256-vxISFYlJii5U6zEAb7dZ30FDNcI9XD81ye/kXQ+kw2Q=",
-      "outHash": "sha256-r0uwnVgADZZBej8/1zmpStIf4G0sPZrnC/z0M6otEn4="
+      "hash": "sha256-bu4OBMx+6ZuiAp+Nf0NjyQENjPCXmBI6l5o63g/4rik=",
+      "outHash": "sha256-bLxIVVt/48kfsy1woncn7YY2jEvq2wKDbM+vZOzptgk="
     },
     "public": true
   },
@@ -110,9 +110,9 @@
     "type": "github",
     "owner": "thou-vow",
     "repo": "nix-packages",
-    "rev": "a7a5421045b1518b3f0685b0383c6209466e901e",
-    "narHash": "sha256-j3cbxtabwSVgHbBoz2Vm2Xwv/oZvcHA8FkC1Z1zbG80=",
-    "lastModified": 1797072516,
+    "rev": "b347e0997424fb9487affc942097b82b98801e59",
+    "narHash": "sha256-jlAket5OHyvt7UqpNiPB9rKDg8QeiCsV2iqajnRO7YY=",
+    "lastModified": 1797193793,
     "public": true
   },
   "nixpkgs": {

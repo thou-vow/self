@@ -323,15 +323,11 @@
               #
               # 3. Persist display vars for login shells (`su -l thou`):
               #    incus exec ubuntu -- sh -c 'echo "WAYLAND_DISPLAY=/mnt/wayland-0" >> /etc/environment'
-              #    incus exec ubuntu -- sh -c 'echo "DISPLAY=:0" >> /etc/environment'              #
               #
-              # 4. Keep /tmp across reboots (this also prevents /tmp/.X11-unix from hiding):
+              # 4. Keep /tmp across reboots:
               #    incus exec ubuntu -- systemctl mask tmp.mount
               name = "default";
-              config = {
-                "environment.WAYLAND_DISPLAY" = "/mnt/wayland-0";
-                "environment.DISPLAY" = ":0";
-              };
+              config."environment.WAYLAND_DISPLAY" = "/mnt/wayland-0";
               devices = {
                 eth0 = {
                   type = "nic";
@@ -357,16 +353,6 @@
                   type = "proxy";
                   connect = "unix:/run/user/1000/wayland-0";
                   listen = "unix:/mnt/wayland-0";
-                  bind = "container";
-                  uid = "1000";
-                  gid = "1000";
-                  "security.uid" = "1000";
-                  "security.gid" = "1000";
-                };
-                x11 = {
-                  type = "proxy";
-                  connect = "unix:/tmp/.X11-unix/X0";
-                  listen = "unix:/tmp/.X11-unix/X0";
                   bind = "container";
                   uid = "1000";
                   gid = "1000";
