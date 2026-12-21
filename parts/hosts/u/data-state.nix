@@ -77,7 +77,7 @@
           efiSupport = true;
           maxGenerations = 5;
         };
-        timeout = 15;
+        timeout = 3;
       };
     };
 
@@ -149,7 +149,7 @@
               how = "bindmount";
             }) [
               "/srv"
-              "/var/lib/incus"
+              "/var/lib/flatpak"
               "/var/lib/iwd"
               "/var/lib/machines"
               "/var/lib/portables"

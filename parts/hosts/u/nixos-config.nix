@@ -26,7 +26,6 @@
     };
 
   flake.nixosModules.u = {
-    config,
     inputs',
     pkgs,
     self',
@@ -42,6 +41,8 @@
       ++ [
         inputs.aagl-gtk-on-nix.nixosModules.default
       ];
+
+    aagl.enableNixpkgsReleaseBranchCheck = false;
 
     boot.kernel.sysctl = {
       "net.ipv4.ip_unprivileged_port_start" = 80;
@@ -80,11 +81,14 @@
           cabextract
           cachix
           cifs-utils
+          compsize
           cpuid
           curl
           ddrescue
+          debootstrap
           dmidecode
           dnsutils
+          e2fsprogs
           fastfetch
           fd
           ffmpeg
@@ -106,11 +110,13 @@
           ntfs3g
           p7zip
           pciutils
+          procps
           rclone
           ripgrep
           ripgrep-all
           samba
           smartmontools
+          squashfsTools
           strace
           sysstat
           tree
@@ -121,6 +127,7 @@
           vulkan-tools
           wev
           wget
+          xfsprogs
           zip
         ])
         ++ (with self'.packages; [
@@ -152,17 +159,13 @@
     networking = {
       dhcpcd.enable = false;
       firewall = {
-        allowedUDPPorts = [config.services.tailscale.port];
         extraForwardRules = ''
-          iifname "incusbr0" accept
-          oifname "incusbr0" ct state established,related accept
+          iifname "ve-*" accept
+          oifname "ve-*" ct state established,related accept
         '';
-        interfaces.incusbr0 = {
-          allowedTCPPorts = [53 67];
-          allowedUDPPorts = [53 67];
-        };
-        trustedInterfaces = ["incusbr0"];
+        trustedInterfaces = ["ve-*"];
       };
+      hostId = "16180339";
       hostName = "u";
       nftables.enable = true;
       useNetworkd = true;
@@ -203,6 +206,7 @@
         enable = true;
         users = ["thou"];
       };
+      flatpak.enable = true;
       gvfs.enable = true;
       keyd = {
         enable = true;
@@ -237,21 +241,40 @@
     system.stateVersion = "26.11";
 
     systemd = {
-      network.networks = {
-        "10-wired" = {
-          matchConfig = {
-            Type = "ether";
-            Kind = "!*";
-          };
-          networkConfig.DHCP = "yes";
+      network.networks."10-wired" = {
+        matchConfig = {
+          Type = "ether";
+          Kind = "!*";
         };
-        "10-incusbr0" = {
-          matchConfig.Name = "incusbr0";
-          linkConfig.Unmanaged = true;
-        };
+        networkConfig.DHCP = "yes";
       };
+
+      nspawn.debian.settings = {
+        Exec = {
+          Boot = true;
+          PrivateUsers = false;
+          Environment = [
+            "WAYLAND_DISPLAY=/mnt/host-run/wayland-0"
+            "DISPLAY=:0"
+          ];
+        };
+        Files.Bind = [
+          "/cache"
+          "/dev/dri"
+          "/persist"
+          "/tmp/.X11-unix"
+
+          "/run/user/1000:/mnt/host-run"
+        ];
+        Network.VirtualEthernet = true;
+      };
+
       services = {
         crossmacro.wantedBy = lib.mkForce [];
+        "systemd-nspawn@debian" = {
+          overrideStrategy = "asDropin";
+          serviceConfig.DeviceAllow = ["char-drm rw"];
+        };
         "user@".serviceConfig.Delegate = lib.mkDefault [
           "cpu"
           "cpuset"
@@ -272,7 +295,7 @@
       thou = {
         uid = 1000;
         description = "thou";
-        extraGroups = ["incus-admin" "networkmanager" "wheel"];
+        extraGroups = ["wheel"];
         isNormalUser = true;
         linger = true;
         password = "123";
@@ -292,79 +315,12 @@
       };
     };
 
-    virtualisation = {
-      incus = {
-        enable = true;
-        preseed = {
-          networks = [
-            {
-              name = "incusbr0";
-              type = "bridge";
-              config."raw.dnsmasq" = "server=1.1.1.1";
-            }
-          ];
-          storage_pools = [
-            {
-              name = "default";
-              driver = "dir";
-            }
-          ];
-          profiles = [
-            {
-              # Post-rebuild initial imperative setup:
-              # 1. Launch container:
-              #    incus launch images:ubuntu/26.04 ubuntu
-              #
-              # 2. Mirror host user, group, sudo, and password hash:
-              #    hash=$(sudo awk -F: '$1 == "thou" {print $2}' /etc/shadow)
-              #    incus exec ubuntu -- usermod -l thou -d /home/thou -m ubuntu
-              #    incus exec ubuntu -- groupmod -n thou ubuntu
-              #    incus exec ubuntu -- usermod -aG sudo -p "$hash" thou
-              #
-              # 3. Persist display vars for login shells (`su -l thou`):
-              #    incus exec ubuntu -- sh -c 'echo "WAYLAND_DISPLAY=/mnt/wayland-0" >> /etc/environment'
-              #
-              # 4. Keep /tmp across reboots:
-              #    incus exec ubuntu -- systemctl mask tmp.mount
-              name = "default";
-              config."environment.WAYLAND_DISPLAY" = "/mnt/wayland-0";
-              devices = {
-                eth0 = {
-                  type = "nic";
-                  network = "incusbr0";
-                };
-                gpu = {
-                  type = "gpu";
-                  uid = "1000";
-                  gid = "1000";
-                };
-                persist = {
-                  type = "disk";
-                  source = "/persist";
-                  path = "/persist";
-                  shift = "true";
-                };
-                root = {
-                  type = "disk";
-                  path = "/";
-                  pool = "default";
-                };
-                wayland = {
-                  type = "proxy";
-                  connect = "unix:/run/user/1000/wayland-0";
-                  listen = "unix:/mnt/wayland-0";
-                  bind = "container";
-                  uid = "1000";
-                  gid = "1000";
-                  "security.uid" = "1000";
-                  "security.gid" = "1000";
-                };
-              };
-            }
-          ];
-        };
-      };
-      waydroid.package = pkgs.waydroid-nftables;
+    virtualisation.waydroid.package = pkgs.waydroid-nftables;
+
+    xdg.portal = {
+      enable = true;
+      config.common.default = "*";
+      extraPortals = [pkgs.xdg-desktop-portal-gtk];
     };
   };
 }

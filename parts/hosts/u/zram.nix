@@ -32,21 +32,20 @@
             # 1. Read current memory usage and limit from mm_stat. If usage is
             #    at or below 50% of the limit, skip maintenance.
             # 2. Mark pages not accessed for more than 150 seconds as idle.
-            # 3. Write back pages flagged INCOMPRESSIBLE by an earlier cycle. The
-            #    idle mark from step 2 is refreshed just before, so this works
-            #    whether or not the mode checks idleness.
-            # 4. Try zstd (priority 1, the only and therefore highest secondary
-            #    algorithm) on idle pages whose stored size is >= 2500 bytes:
+            # 3. Try zstd (priority 1, the only and therefore highest secondary
+            #    algorithm) on idle pages whose stored size is >= 1000 bytes:
             #    - It saves memory and ends below the threshold: the page keeps zstd
             #      and later scans skip it (already at priority 1).
             #    - Otherwise: the page keeps its current form (HUGE or lz4) and is
-            #      flagged INCOMPRESSIBLE, which stops further attempts. It is
-            #      written back by the next cycle that passes the usage check.
+            #      flagged INCOMPRESSIBLE, which stops further attempts.
+            # 4. Write back pages flagged INCOMPRESSIBLE, including the ones just
+            #    flagged by step 3, so they leave RAM in the same cycle instead of
+            #    sitting at the memory limit until the next run.
             #
             # Notes:
             # - The usage check compares mem_used_total against 50% of mem_limit.
             #   Below it, nothing is recompressed or written back.
-            # - Stored size < 2500 bytes: skipped by the threshold, stays in RAM.
+            # - Stored size < 1000 bytes: skipped by the threshold, stays in RAM.
             # - Pages younger than 150 seconds are untouched, including raw HUGE ones.
             # - HUGE: the page is stored raw at full page size because the primary
             #   algorithm (lz4) could not shrink it at swap-out. Recompression never
@@ -67,8 +66,8 @@
               fi
 
               echo 150 > /sys/block/zram0/idle
+              echo "type=idle threshold=1000 priority=1" > /sys/block/zram0/recompress
               echo incompressible > /sys/block/zram0/writeback
-              echo "type=idle threshold=2500 priority=1" > /sys/block/zram0/recompress
             '';
         };
         zram-setup = {
@@ -92,7 +91,7 @@
 
             read -r _ total_mem_kb _ < /proc/meminfo
             echo "$((total_mem_kb))K" > /sys/block/zram0/disksize
-            echo "$((total_mem_kb / 3))K" > /sys/block/zram0/mem_limit
+            echo "$((total_mem_kb  * 2 / 5))K" > /sys/block/zram0/mem_limit
 
             mkswap -L zram0 /dev/zram0
             swapon /dev/zram0

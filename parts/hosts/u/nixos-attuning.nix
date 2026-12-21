@@ -10,24 +10,17 @@
     ...
   }: {
     boot = {
-      blacklistedKernelModules = [
-        "iTCO_wdt"
-      ];
-
       extraModprobeConfig = ''
         options snd_hda_intel power_save=0
+        options zfs zfs_arc_max=1073741824 zfs_arc_min=268435456
       '';
 
       kernel.sysctl = {
-        "fs.file-max" = 2097152;
-        "kernel.printk" = "3 3 3 3";
         "vm.dirty_background_bytes" = 67108864;
         "vm.dirty_bytes" = 268435456;
-        "vm.dirty_writeback_centisecs" = 200;
-        "vm.max_map_count" = 2147483642;
         "vm.swappiness" = 150;
         "vm.vfs_cache_pressure" = 50;
-        "vm.watermark_scale_factor" = 100;
+        "vm.watermark_scale_factor" = 50;
       };
 
       kernelModules = ["ntsync"];
@@ -35,22 +28,22 @@
       kernelPackages =
         inputs.linux-cachyos-lto-v3-nix.inputs.chaotic-nyx.legacyPackages.${system}.linuxPackages_cachyos-lto.extend
         (_: _: {
-          kernel = inputs'.linux-cachyos-lto-v3-nix.packages.default;
+          inherit (inputs'.linux-cachyos-lto-v3-nix.packages) kernel zfs_cachyos;
         });
 
       kernelParams = [
         "8250.nr_uarts=0"
-        "clocksource=tsc"
         "mitigations=off"
         "nowatchdog"
-        "split_lock_detect=off"
-        "tsc=reliable"
-      ];
-    };
+        "pcie_aspm.policy=performance"
 
-    environment.sessionVariables = {
-      GSK_RENDERER = "gl";
-      MESA_SHADER_CACHE_MAX_SIZE = "5G";
+        # Enabled by default in CachyOS kernel, but I'd rather use zram.
+        "zswap.enabled=0"
+      ];
+
+      supportedFilesystems = ["zfs"];
+
+      zfs.package = inputs.linux-cachyos-lto-v3-nix.inputs.chaotic-nyx.legacyPackages.${system}.zfs_cachyos;
     };
 
     hardware.graphics = {
@@ -58,11 +51,9 @@
       enable32Bit = true;
       extraPackages = with pkgs; [
         intel-media-driver
-        intel-vaapi-driver
       ];
       extraPackages32 = with pkgs.pkgsi686Linux; [
         intel-media-driver
-        intel-vaapi-driver
       ];
       package = inputs'.nix-packages.packages.mesa-attuned;
     };
@@ -84,8 +75,7 @@
     '';
 
     services = {
-      fstrim.enable = true;
-      journald.settings.Journal.SystemMaxUse = "50M";
+      journald.settings.Journal.SystemMaxUse = "20M";
       udev.extraRules = ''
         ACTION=="add", SUBSYSTEM=="scsi_host", KERNEL=="host*", \
           ATTR{link_power_management_supported}=="1", \
@@ -93,51 +83,18 @@
           ATTR{link_power_management_policy}="max_performance"
 
         ACTION=="add|change", KERNEL=="sd[a-z]", ATTR{queue/rotational}=="1", \
-          ENV{ID_BUS}=="ata", RUN+="${lib.getExe pkgs.hdparm} -B 254 -S 0 /dev/%k"
+          ENV{ID_BUS}=="ata", ATTR{queue/scheduler}="bfq", \
+          RUN+="${lib.getExe pkgs.hdparm} -B 254 -S 0 /dev/%k"
       '';
     };
 
     systemd = {
       network.wait-online.enable = false;
       oomd.enable = false;
-      services = {
-        adjust-max-ptes-none = {
-          description = "Adjust THP max_ptes_none for less memory waste";
-          wantedBy = ["multi-user.target"];
-          serviceConfig = {
-            Type = "oneshot";
-            RemainAfterExit = "yes";
-          };
-          script = ''
-            echo 409 > /sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none
-          '';
-        };
-        disable-i915-mitigations = {
-          description = "Set i915 (Intel Graphics) mitigations off at runtime";
-          before = ["graphical.target"];
-          wantedBy = ["multi-user.target"];
-          serviceConfig = {
-            Type = "oneshot";
-            RemainAfterExit = "yes";
-          };
-          script = ''
-            if [ -w /sys/module/i915/parameters/mitigations ]; then
-              echo off > /sys/module/i915/parameters/mitigations
-            fi
-          '';
-        };
-        rtkit-daemon.serviceConfig.LogLevelMax = "info";
-      };
-      settings.Manager = {
-        DefaultLimitNOFILE = "2048:2097152";
-        DefaultTimeoutStartSec = "15s";
-        DefaultTimeoutStopSec = "10s";
-      };
-      user.settings.Manager = {
-        DefaultLimitNOFILE = "2048:2097152";
-        DefaultTimeoutStartSec = "15s";
-        DefaultTimeoutStopSec = "10s";
-      };
+
+      tmpfiles.rules = [
+        "w /sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none - - - - 409"
+      ];
     };
   };
 }
