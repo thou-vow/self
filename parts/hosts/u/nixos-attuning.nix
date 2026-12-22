@@ -12,7 +12,15 @@
     boot = {
       extraModprobeConfig = ''
         options snd_hda_intel power_save=0
-        options zfs zfs_arc_max=1073741824 zfs_arc_min=268435456
+        options zfs \
+          zfs_arc_min=268435456 \
+          zfs_arc_max=536870912 \
+          zfs_dirty_data_max=268435456 \
+          zfs_txg_timeout=30 \
+          zfs_vdev_async_write_min_active=1 \
+          zfs_vdev_async_write_max_active=1 \
+          zfs_vdev_read_gap_limit=524288 \
+          zfs_vdev_scrub_max_active=1
       '';
 
       kernel.sysctl = {
@@ -40,8 +48,6 @@
         # Enabled by default in CachyOS kernel, but I'd rather use zram.
         "zswap.enabled=0"
       ];
-
-      supportedFilesystems = ["zfs"];
 
       zfs.package = inputs.linux-cachyos-lto-v3-nix.inputs.chaotic-nyx.legacyPackages.${system}.zfs_cachyos;
     };

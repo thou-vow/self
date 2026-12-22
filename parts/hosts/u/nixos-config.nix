@@ -100,7 +100,6 @@
           inxi
           iotop
           jq
-          keyd
           libva-utils
           lm_sensors
           lshw
@@ -111,6 +110,7 @@
           p7zip
           pciutils
           procps
+          pv
           rclone
           ripgrep
           ripgrep-all
@@ -184,10 +184,6 @@
         binfmt = true;
       };
       dconf.enable = true;
-      gpu-screen-recorder = {
-        enable = true;
-        ui.enable = true;
-      };
       honkers-railway-launcher.enable = true;
     };
 
@@ -208,20 +204,6 @@
       };
       flatpak.enable = true;
       gvfs.enable = true;
-      keyd = {
-        enable = true;
-        keyboards.default = {
-          ids = ["*" "m:10c4:0005:0e62ec36"];
-          settings = {
-            main.capslock = "overload(middle, escape)";
-            middle = {
-              leftmouse = "scrollup";
-              rightmouse = "scrolldown";
-              tab = "middlemouse";
-            };
-          };
-        };
-      };
       lvm.enable = false;
       openssh.enable = true;
       pipewire = {

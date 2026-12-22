@@ -27,42 +27,42 @@
         ];
 
         systemd = {
-          extraBin = {
-            btrfs = "${pkgs.btrfs-progs}/bin/btrfs";
-            date = "${pkgs.coreutils}/bin/date";
-            mkdir = "${pkgs.coreutils}/bin/mkdir";
-            mv = "${pkgs.coreutils}/bin/mv";
-            stat = "${pkgs.coreutils}/bin/stat";
-          };
+          # extraBin = {
+          #   btrfs = "${pkgs.btrfs-progs}/bin/btrfs";
+          #   date = "${pkgs.coreutils}/bin/date";
+          #   mkdir = "${pkgs.coreutils}/bin/mkdir";
+          #   mv = "${pkgs.coreutils}/bin/mv";
+          #   stat = "${pkgs.coreutils}/bin/stat";
+          # };
 
-          services.root-rolling = {
-            description = "Archiving current / and creating a fresh one";
+          # services.root-rolling = {
+          #   description = "Archiving current / and creating a fresh one";
 
-            after = ["initrd-root-device.target" "local-fs-pre.target"];
-            before = ["initrd.target" "sysroot.mount"];
-            requiredBy = ["initrd.target"];
-            requires = ["initrd-root-device.target"];
+          #   after = ["initrd-root-device.target" "local-fs-pre.target"];
+          #   before = ["initrd.target" "sysroot.mount"];
+          #   requiredBy = ["initrd.target"];
+          #   requires = ["initrd-root-device.target"];
 
-            script = ''
-              mkdir /btrfs
-              mount -o commit=60,compress=zstd:3,noatime ${config.fileSystems."/".device} /btrfs
+          #   script = ''
+          #     mkdir /btrfs
+          #     mount -o commit=60,compress=zstd:3,noatime ${config.fileSystems."/".device} /btrfs
 
-              if [[ ! -e "/btrfs/@/.skip-archive" ]]; then
-                if [[ -e "/btrfs/@" ]]; then
-                  mkdir -p /btrfs/archive
-                  timestamp=$(date '+%d %b %Y %H:%M:%S' --date="@$(stat -c %Y "/btrfs/@")")
-                  mv "/btrfs/@" "/btrfs/archive/@ $timestamp"
-                fi
+          #     if [[ ! -e "/btrfs/@/.skip-archive" ]]; then
+          #       if [[ -e "/btrfs/@" ]]; then
+          #         mkdir -p /btrfs/archive
+          #         timestamp=$(date '+%d %b %Y %H:%M:%S' --date="@$(stat -c %Y "/btrfs/@")")
+          #         mv "/btrfs/@" "/btrfs/archive/@ $timestamp"
+          #       fi
 
-                btrfs subvolume create "/btrfs/@"
-              fi
+          #       btrfs subvolume create "/btrfs/@"
+          #     fi
 
-              umount /btrfs
-            '';
+          #     umount /btrfs
+          #   '';
 
-            serviceConfig.Type = "oneshot";
-            unitConfig.DefaultDependencies = false;
-          };
+          #   serviceConfig.Type = "oneshot";
+          #   unitConfig.DefaultDependencies = false;
+          # };
 
           tmpfiles.settings.preservation."/sysroot/persist/etc/machine-id".f.argument = "uninitialized";
         };
@@ -79,6 +79,8 @@
         };
         timeout = 3;
       };
+
+      supportedFilesystems.zfs = true;
     };
 
     fileSystems = {
@@ -88,39 +90,40 @@
         options = ["fmask=0077" "dmask=0077"];
       };
       "/" = {
-        device = "/dev/disk/by-id/wwn-${driveId}-part5";
-        fsType = "btrfs";
-        options = ["subvol=@" "commit=60" "compress=zstd:3" "noatime"];
+        device = "zroot/local/slash";
+        fsType = "zfs";
       };
-      "/cache" = {
-        device = "/dev/disk/by-id/wwn-${driveId}-part5";
-        fsType = "btrfs";
-        options = ["subvol=@cache" "noatime"];
+      "/carry" = {
+        device = "zroot/local/carry";
+        fsType = "zfs";
       };
-      "/nix" = {
-        device = "/dev/disk/by-id/wwn-${driveId}-part5";
-        fsType = "btrfs";
-        options = ["subvol=@nix" "noatime"];
+      "/carry-1m" = {
+        device = "zroot/local/carry-1m";
+        fsType = "zfs";
+      };
+      "/nix/store" = {
+        device = "zroot/local/nix/store";
+        fsType = "zfs";
+      };
+      "/nix/var" = {
+        device = "zroot/local/nix/var";
+        fsType = "zfs";
       };
       "/persist" = {
-        device = "/dev/disk/by-id/wwn-${driveId}-part5";
-        fsType = "btrfs";
+        device = "zroot/safe/persist";
+        fsType = "zfs";
         neededForBoot = true;
-        options = ["subvol=@persist" "noatime"];
       };
-
-      "/btrfs" = {
-        device = "/dev/disk/by-id/wwn-${driveId}-part5";
-        fsType = "btrfs";
-        options = ["noatime"];
+      "/persist-1m" = {
+        device = "zroot/safe/persist-1m";
+        fsType = "zfs";
       };
     };
 
     preservation = {
       enable = true;
-      defaultHow = "symlink";
       preserveAt = {
-        "/cache" = {
+        "/carry" = {
           directories = [
             {
               directory = "/var/tmp";
@@ -137,40 +140,40 @@
               ".cache/huggingface"
               ".cache/mesa_shader_cache"
               ".cache/nix"
+              ".cargo"
               ".local/share/honkers-railway-launcher"
             ];
           };
         };
 
+        "/carry-1m" = {
+          users.thou.directories = [
+            ".cache/huggingface"
+            ".local/share/honkers-railway-launcher"
+          ];
+        };
+
         "/persist" = {
-          directories =
-            map (dir: {
-              directory = dir;
-              how = "bindmount";
-            }) [
-              "/srv"
-              "/var/lib/flatpak"
-              "/var/lib/iwd"
-              "/var/lib/machines"
-              "/var/lib/portables"
-              "/var/lib/waydroid"
-              "/var/log"
-            ]
-            ++ [
-              {
-                directory = config.self.base.flakePath;
-                user = "thou";
-              }
-              {
-                directory = "/var/lib/nixos";
-                how = "bindmount";
-                inInitrd = true;
-              }
-            ];
+          directories = [
+            "/srv"
+            "/var/lib/flatpak"
+            "/var/lib/iwd"
+            "/var/lib/machines"
+            "/var/lib/portables"
+            "/var/lib/waydroid"
+            "/var/log"
+            {
+              directory = config.self.base.flakePath;
+              user = "thou";
+            }
+            {
+              directory = "/var/lib/nixos";
+              inInitrd = true;
+            }
+          ];
           files = [
             {
               file = "/etc/machine-id";
-              how = "bindmount";
               inInitrd = true;
             }
           ];
@@ -181,7 +184,6 @@
             };
             thou = {
               directories = [
-                ".cargo"
                 ".config/BraveSoftware"
                 ".config/Cemu"
                 ".config/discord"
@@ -205,9 +207,6 @@
                 "Desktop"
                 "Documents"
                 "Downloads"
-                "Games"
-                "Music"
-                "Pictures"
                 "Projects"
                 "Public"
                 "Templates"
@@ -224,26 +223,18 @@
             };
           };
         };
+
+        "/persist-1m" = {
+          users.thou.directories = [
+            "Games"
+            "Music"
+            "Pictures"
+            "Videos"
+          ];
+        };
       };
     };
 
-    services.beesd.filesystems.drive = {
-      spec = "/dev/disk/by-id/wwn-${driveId}-part5";
-      extraOptions = [
-        "--loadavg-target"
-        "1.5"
-        "--thread-count"
-        "2"
-        "--throttle-factor"
-        "2.0"
-      ];
-      hashTableSizeMB = 2048;
-      verbosity = "crit";
-    };
-
-    systemd.services = {
-      "beesd@drive".wantedBy = lib.mkForce [];
-      systemd-machine-id-commit.unitConfig.ConditionFirstBoot = true;
-    };
+    systemd.services.systemd-machine-id-commit.unitConfig.ConditionFirstBoot = true;
   };
 }
